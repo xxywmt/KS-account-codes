@@ -1,0 +1,20 @@
+scATAC上游结果数据：
+已经跑完cellranger atac上游的data：
+通过网盘分享的文件：SRR_AA.zip等3个文件
+链接: https://pan.baidu.com/s/1ESYfV8Of8MsV9ykY4muFRQ 提取码: fdyz
+
+
+
+
+
+signac多样本merge分析及scATAC下游降维聚类-scRNA整合注释视频解说
+通过网盘分享的文件：signac多样本merge分析.mp4
+链接: https://pan.baidu.com/s/1SezYXA5pc24uB6zbuUJQVQ 提取码: nuyh
+
+
+
+
+
+#read me
+抱歉视频我加了背景音乐，我真的很喜欢这首歌
+背景音乐: 王卓睿-重生之我在异乡为异客

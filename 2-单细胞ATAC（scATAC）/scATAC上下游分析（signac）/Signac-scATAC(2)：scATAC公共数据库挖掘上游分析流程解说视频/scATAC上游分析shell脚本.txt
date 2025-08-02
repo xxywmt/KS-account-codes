@@ -1,0 +1,123 @@
+
+ 1523  cd new_ATAC/
+ 1524  conda activate cellranger
+ 1525  cat SRR_HC.txt 
+ 1526  cat SRR_HC.txt |  while  read id; do ( prefetch $id & ); done
+prefetch SRR21377796
+
+ 1527  cd SRR2137796
+ 1528  cd SRR21377796/
+ 1529  fastq-dump -O ./ --gzip --split-files SRR21377796.sra 
+ 1530  cd ..
+ 1531  cd SRR21377797/
+ 1532  fastq-dump -O ./ --gzip --split-files SRR21377797.sra 
+ 1533  conda activate cellranger
+ 1534  cd new_ATAC/SRR21377812/
+ 1535  ls
+ 1536  fastq-dump -O ./ --gzip --split-files SRR21377812.sra 
+ 1537  cd ..
+ 1538  cd SRR21377813
+ 1539  ls
+ 1540  fastq-dump -O ./ --gzip --split-files SRR21377813.sra 
+ 1541  cd ..
+ 1543  cat ./SRR21377796/SRR21377796_1.fastq.gz ./SRR21377797/SRR21377797_1.fastq.gz ./SRR21377812/SRR21377812_1.fastq.gz ./SRR21377813/SRR21377813_1.fastq.gz >  AA_S1_L001_I1_001.fastq.gz
+ 1544  cat ./SRR21377796/SRR21377796_2.fastq.gz ./SRR21377797/SRR21377797_2.fastq.gz ./SRR21377812/SRR21377812_2.fastq.gz ./SRR21377813/SRR21377813_2.fastq.gz >  AA_S1_L001_R1_001.fastq.gz
+ 1548  cat ./SRR21377796/SRR21377796_3.fastq.gz ./SRR21377797/SRR21377797_3.fastq.gz ./SRR21377812/SRR21377812_3.fastq.gz ./SRR21377813/SRR21377813_3.fastq.gz >  AA_S1_L001_R2_001.fastq.gz
+ 1549  cat ./SRR21377796/SRR21377796_4.fastq.gz ./SRR21377797/SRR21377797_4.fastq.gz ./SRR21377812/SRR21377812_4.fastq.gz ./SRR21377813/SRR21377813_4.fastq.gz >  AA_S1_L001_R3_001.fastq.gz
+ 1550  cd ~
+ 1551  cd biosoft/
+ 1552  wget https://cf.10xgenomics.com/supp/cell-atac/refdata-cellranger-arc-GRCh38-2020-A-2.0.0.tar.gz
+ 1553  wget -O https://cf.10xgenomics.com/supp/cell-atac/refdata-cellranger-arc-GRCh38-2020-A-2.0.0.tar.gz
+ 1554  wget -c https://cf.10xgenomics.com/supp/cell-atac/refdata-cellranger-arc-GRCh38-2020-A-2.0.0.tar.gz
+ 1555  tar -zxvf refdata-cellranger-arc-GRCh38-2020-A-2.0.0.tar.gz 
+ 1565  nohup cellranger-atac count --id=SRR_AA --reference=/home/tq_ziv/biosoft/refdata-cellranger-arc-GRCh38-2020-A-2.0.0 --fastqs=./  &
+ 1566  cd new_ATAC/
+ 1567  tail -f nohup.out
+ 1568  ps aux | grep nohup
+ 1569  export LANG="en_US";export LANGUAGE="en_US";export LC_ALL="en_US";top
+ 1570  cd new_ATAC/
+ 1571  tail -f nohup.out
+ 1572  ls
+ 1573  ls -lh
+
+
+
+
+
+
+ 1574  conda activate cellranger
+ 1575  cat SRR_HC.txt | while  read id; do ( prefetch $id & ); done 
+ 1576  cd new_ATAC/
+ 1577  conda activate cellranger
+ 1578  cd SRR213777880
+ 1579  cd SRR21377780/
+ 1580  cd new_ATAC/SRR21377780
+ 1581  ls
+ 1582  nohup fastq-dump -O ./ --gzip --split-files SRR21377780.sra &
+ 1583  cd ..
+ 1584  cd SRR21377781
+ 1585  ls
+ 1586  nohup fastq-dump -O ./ --gzip --split-files SRR21377781.sra &
+ 1587  cd ..
+ 1588  cd SRR21377782
+ 1589  ls
+ 1590  nohup fastq-dump -O ./ --gzip --split-files SRR21377782.sra &
+ 1591  cd ..
+ 1592  cd SRR21377783/
+ 1593  nohup fastq-dump -O ./ --gzip --split-files SRR21377783.sra &
+ 1594  cd ..
+ 1595  cat ./SRR21377783/SRR21377783_1.fastq.gz ./SRR21377782/SRR21377782_1.fastq.gz ./SRR21377781/SRR21377781_1.fastq.gz ./SRR21377780/SRR21377780_1.fastq.gz >  HC_S1_L001_I1_001.fastq.gz
+ 1596  cat ./SRR21377783/SRR21377783_2.fastq.gz ./SRR21377782/SRR21377782_2.fastq.gz ./SRR21377781/SRR21377781_2.fastq.gz ./SRR21377780/SRR21377780_2.fastq.gz >  HC_S1_L001_R1_001.fastq.gz
+ 1597  cat ./SRR21377783/SRR21377783_3.fastq.gz ./SRR21377782/SRR21377782_3.fastq.gz ./SRR21377781/SRR21377781_3.fastq.gz ./SRR21377780/SRR21377780_3.fastq.gz >  HC_S1_L001_R2_001.fastq.gz
+ 1598  cat ./SRR21377783/SRR21377783_4.fastq.gz ./SRR21377782/SRR21377782_4.fastq.gz ./SRR21377781/SRR21377781_4.fastq.gz ./SRR21377780/SRR21377780_4.fastq.gz >  HC_S1_L001_R3_001.fastq.gz
+ 1599  nohup cellranger-atac count --id=SRR_HC --reference=/home/tq_ziv/biosoft/refdata-cellranger-arc-GRCh38-2020-A-2.0.0 --fastqs=./  &
+ 1600  tail -f nohup.out
+
+
+
+
+
+
+ 1602  cd new_ATAC/
+ 1603  tail -f nohup.out 
+ 1604  cat SRR_SD.txt |  while  read id; do ( prefetch $id & ); done
+ 1605  conda activate cellranger
+ 1606  cd SRR21377814
+ 1607  nohup fastq-dump -O ./ --gzip --split-files SRR21377814.sra  &
+ 1608  cd ..
+ 1609  cd SRR21377815/
+ 1610  nohup fastq-dump -O ./ --gzip --split-files SRR21377815.sra  &
+ 1611  cd ..
+ 1612  cd SRR21377816/
+ 1613  nohup fastq-dump -O ./ --gzip --split-files SRR21377816.sra  &
+ 1614  cd ..
+ 1615  cd SRR21377817/
+ 1616  nohup fastq-dump -O ./ --gzip --split-files SRR21377817.sra &
+ 1617  cd ..
+ 1618  ls
+ 1619  cat ./SRR21377814/SRR21377814_1.fastq.gz ./SRR21377815/SRR21377815_1.fastq.gz ./SRR21377816/SRR21377816_1.fastq.gz ./SRR21377817/SRR21377817_1.fastq.gz >  SD_S1_L001_I1_001.fastq.gz
+ 1620  cat ./SRR21377814/SRR21377814_2.fastq.gz ./SRR21377815/SRR21377815_2.fastq.gz ./SRR21377816/SRR21377816_2.fastq.gz ./SRR21377817/SRR21377817_2.fastq.gz >  SD_S1_L001_R1_001.fastq.gz
+ 1621  cat ./SRR21377814/SRR21377814_3.fastq.gz ./SRR21377815/SRR21377815_3.fastq.gz ./SRR21377816/SRR21377816_3.fastq.gz ./SRR21377817/SRR21377817_3.fastq.gz >  SD_S1_L001_R2_001.fastq.gz
+ 1622  cat ./SRR21377814/SRR21377814_4.fastq.gz ./SRR21377815/SRR21377815_4.fastq.gz ./SRR21377816/SRR21377816_4.fastq.gz ./SRR21377817/SRR21377817_4.fastq.gz >  SD_S1_L001_R3_001.fastq.gz
+ 1623  nohup cellranger-atac count --id=SRR_SD --reference=/home/tq_ziv/biosoft/refdata-cellranger-arc-GRCh38-2020-A-2.0.0 --fastqs=./  &
+ 1624  cd new_ATAC/
+ 1625  conda activate cellranger
+ 1626  tail -f nohup.out 
+ 1627  ls -lh
+ 1628  nohup cellranger-atac count --id=SRR_SD --reference=/home/tq_ziv/biosoft/refdata-cellranger-arc-GRCh38-2020-A-2.0.0 --fastqs=./  &
+
+#liunx编辑器
+sudo apt-get install nano
+nano srr_aggr.csv
+#编辑好之后，ctrl+X，输入Y，然后enter，保存文件
+nohup cellranger-atac aggr --id=SRR_aggr_HAS --csv=srr_aggr.csv --reference=/home/tq_ziv/biosoft/refdata-cellranger-arc-GRCh38-2020-A-2.0.0 --normalize=depth --nosecondary &
+
+
+
+
+
+
+
+
+
+

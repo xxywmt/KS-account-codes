@@ -1,0 +1,78 @@
+﻿ID,pathway,gene,Pval
+1,Inflammatory,ACKR1,0.073
+2,Inflammatory,RAMP2,0.124
+3,Inflammatory,CLDN5,0.036
+4,Inflammatory,TM4SF1,0.085
+5,Inflammatory,PLVAP,0.111
+6,Inflammatory,IFI27,0.086
+7,Inflammatory,CLU,0.042
+8,Inflammatory,AQP1,0.064
+9,Inflammatory,GNG11,0.072
+10,Inflammatory,VWF,0.135
+11,Inflammatory,CLEC14A,0.052
+12,Inflammatory,PECAM1,0.079
+13,Inflammatory,SELE,0.097
+14,Inflammatory,ECSCR.1,0.069
+15,Inflammatory,NPDC1,0.053
+16,Inflammatory,RAMP3,0.087
+17,Inflammatory,A2M,0.075
+18,Inflammatory,EGFL7,0.072
+19,Inflammatory,PCAT19,0.034
+20,Extracellular matrix,EMCN,0.07
+21,Extracellular matrix,ENG,0.033
+22,Extracellular matrix,SLC9A3R2,0.06
+23,Extracellular matrix,RNASE1,0.039
+24,Extracellular matrix,SOX18,0.028
+25,Extracellular matrix,CRIP2,0.056
+26,Extracellular matrix,ID1,0.089
+27,Extracellular matrix,ADGRL4,0.087
+28,Extracellular matrix,HYAL2,0.112
+29,Extracellular matrix,TSPAN7,0.04
+30,Extracellular matrix,PRCP,0.846
+31,Migration,HSPG2,0.333
+32,Migration,ITGA6,0.064
+33,Migration,CD34,0.39
+34,Migration,COL15A1,0.153
+35,Migration,FKBP1A,0.061
+36,Migration,ADAM15,0.121
+37,Migration,PALMD,0.072
+38,Migration,GIMAP7,0.51
+39,Migration,MGST2,0.398
+40,Migration,PODXL,0.307
+41,Migration,LMCD1,0.051
+42,Migration,TIMP3,0.416
+43,Migration,ESAM,0.132
+44,Exosomes,TXNIP,0.964
+45,Exosomes,CYYR1,0.061
+46,Exosomes,JAM2,0.158
+47,Exosomes,ARHGAP29,0.201
+48,Exosomes,SDPR,0.104
+49,Exosomes,FLT1,0.032
+50,Exosomes,MMRN2,0.187
+51,Exosomes,CD59,0.131
+52,Exosomes,NOSTRIN,0.407
+53,Exosomes,ITM2A,0.223
+54,Exosomes,SPARCL1,0.112
+55,Exosomes,BCAM,0.538
+56,Exosomes,CALCRL,0.09
+57,Exosomes,ID3,0.187
+58,Exosomes,CD93,0.189
+59,Exosomes,TGFBR2,0.367
+60,Exosomes,DUSP23,0.176
+61,Exosomes,KLF2,0.199
+62,Exosomes,MALL,0.531
+63,Exosomes,CXorf36,0.22
+64,Exosomes,TM4SF18,0.079
+65,Exosomes,LIFR,0.279
+66,Exosomes,EPAS1,0.105
+67,Exosomes,ETS2,0.111
+68,Exosomes,IGFBP7,0.208
+69,Exosomes,PTPRB,0.303
+70,Exosomes,GIMAP4,0.356
+71,Exosomes,LMO2,0.493
+72,Exosomes,HLA-E,0.047
+73,Exosomes,MMRN1,0.311
+74,Exosomes,HEG1,0.033
+75,Exosomes,ARL4A,0.621
+76,Exosomes,SRP14,0.157
+77,Exosomes,CDH5,0.252

@@ -1,0 +1,117 @@
+﻿<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>10X空转上游</title>
+  <link rel="stylesheet" href="https://stackedit.io/style.css" />
+</head>
+
+<body class="stackedit">
+  <div class="stackedit__html"><h1 id="x-visum空间转录组上游分析演示">10X Visum空间转录组上游分析演示</h1>
+<p><strong>空间转录组简介</strong></p>
+<p>这里我只说一下通俗的解释，或者很简单的理解，方便快速了解，专业的解释请参照10X官网或者其他！空间转录组，顾名思义，由两部分组成，空间+转录组。转录组没有什么特殊的，就是我们熟知的bulk、单细胞那样的转录组。那么唯一的区别就是在转录组的基础上加上了空间位置信息。比如以前，我们拿到一块组织，直接消化，所有的细胞都分散开来进行测序，得到的是一个混合的转录组信息。但是我们知道，组织中细胞的分布是有位置结构的，例如小肠、视网膜、大脑等等，都是有细胞分区的，此外，对于免疫细胞，可能涉及到迁移等等。那么做空间转录组，不将组织分解，而是切片，就能够两者兼得，既获取转录组信息，也获得位置信息。</p>
+<p>但是需要注意，就算是目前最新的技术，空间转录组也不能达到单细胞的水平（<strong>说这话的时候是2024年4月</strong>）。虽然它能够分的很小，但是每个spots点其实包含多个细胞！</p>
+<p>接下来我们还是和10X其他组学一样，先看看上游分析。如果你的数据时公司测得，那么用他们分析的结果直接走下游流程即可。但是我们总是要应对特殊情况，所以还是掌握下上游分析，有备无患。空间转录组因为image不同，所以在最后run的时候各有不同，需要选择合适的方法参数。我们这里也只是演示了一种情况！</p>
+<p><em><strong>详细操作请参照视频教程！</strong></em></p>
+<p>一、下载软件Space Ranger<br>
+官网参考：<a href="https://www.10xgenomics.com/cn/support/software/space-ranger/latest">Space Ranger - Official 10x Genomics Support</a><br>
+Space Ranger is a set of analysis pipelines that process 10x Genomics Visium data with brightfield or fluorescence microscope images, allowing users to map the whole transcriptome in a variety of tissues. Space Ranger v3.0 now supports Visium HD. 下载最新的Space Ranger 3.0，支持大多10X空转分析(Mar 25, 2024)！</p>
+<pre><code>wget -O spaceranger-3.0.0.tar.gz "https://cf.10xgenomics.com/releases/spatial-exp/spaceranger-3.0.0.tar.gz?Expires=1713791159&amp;Key-Pair-Id=APKAI7S6A5RYOXBWRPDA&amp;Signature=Xs2kWLfEL3oj5kfuNTZzA3FPgWJ6yFq1q2M5zD30ZjWPTShNCm2GSuaLOez4FPhbjdfSM2vXsoE8WctT2c-m9ZlmExAzDPpTDYe5d91lRuobkWG-VOgnuPigtqfPshFjQisJxjdO05TSX2-VBRVyyWtIBo5h6Cvy2nWtygTzM6oa1egCpTN1yNq91Jnrhry4Wtc2liXAa33ASDqn02VOcZAbtjdrC-LunNA0UsbsQzF6Itz20BW7G14VILyYXhegGAWfQI6gXOUAnnDzLN-xpjcwu-1845AFXeTN8catug65VmaS7~PHY7L~JfV0Nr7MpDvHqAVAhfcymN2QAR8SkA__"
+
+</code></pre>
+<p>安装Space Ranger</p>
+<pre><code>#解压
+tar -xzvf spaceranger-3.0.0.tar.gz
+#添加到环境变量
+echo 'export PATH=/home/tq_ziv/biosoft/spaceranger-3.0.0:$PATH' &gt;&gt;~/.bashrc
+source ~/.bashrc
+#/home/tq_ziv/biosoft/spaceranger-3.0.0是你的文件路径
+
+</code></pre>
+<p>看一下是否安装成功，运行help函数：</p>
+<pre><code>spaceranger --help
+# spaceranger spaceranger-3.0.0
+# 
+# Process 10x Genomics Visium data
+# 
+# Usage: spaceranger &lt;COMMAND&gt;
+#   
+#   Commands:
+#   count      Count gene expression and protein expression reads from a single capture area
+# aggr       Aggregate data from multiple 'spaceranger count' runs. Visium HD not supported in this release
+# mkfastq    Run Illumina demultiplexer on sample sheets that contain 10x-specific sample index sets
+# testrun    Execute the 'count' pipeline on a small test dataset
+# mat2csv    Convert a feature-barcode matrix to CSV format
+# mkref      Prepare a reference for use with 10x analysis software. Requires a GTF and FASTA
+# mkgtf      Filter a GTF file by attribute prior to creating a 10x reference
+# upload     Upload analysis logs to 10x Genomics support
+# sitecheck  Collect Linux system configuration information
+# help       Print this message or the help of the given subcommand(s)
+# 
+# Options:
+#   -h, --help     Print help
+# -V, --version  Print version
+
+</code></pre>
+<p>下载参考基因组，我这里示例数据是小鼠的，所以下载小鼠的即可。References are required to run the spaceranger count pipeline. 10X官网小鼠和人的数据都是构建好的，其他物种reference的构建参考：<a href="https://www.10xgenomics.com/support/software/space-ranger/latest/advanced/custom-references">Space Ranger Custom References - Official 10x Genomics Support</a></p>
+<pre><code>wget "https://cf.10xgenomics.com/supp/spatial-exp/refdata-gex-mm10-2020-A.tar.gz"
+tar -zxvf refdata-gex-mm10-2020-A.tar.gz
+
+</code></pre>
+<p>二、input files<br>
+1、reference。<br>
+2、FASTQ files：格式要对（4个文件，I1，I2，R1，R2，文件的命名一定要按照官网的命名规则，否则会出错)：<br>
+<a href="https://www.10xgenomics.com/support/software/space-ranger/latest/analysis/inputs/fastqs-specifying-fastqs">Specifying Input FASTQs to Space Ranger - Official 10x Genomics Support</a><br>
+3、microscope image (brightfield or fluorescence) ：image type<br>
+<a href="https://www.10xgenomics.com/support/software/space-ranger/latest/analysis/inputs/image-image-recommendation">Space Ranger Image Recommendations - Official 10x Genomics Support</a><br>
+4、Space Ranger requires the slide ID and capture area.如果你提供的是CytAssist image，则不需要，会在自动检测。The --slide and --area参数在使用–slidefile是必须的！slide参数：<br>
+<a href="https://www.10xgenomics.com/support/software/space-ranger/latest/analysis/inputs/image-slide-parameters">Slide Parameters - Official 10x Genomics Support</a><br>
+<strong>当然了，还有很多其他的情况以及参数，参考：</strong><br>
+<a href="https://www.10xgenomics.com/support/software/space-ranger/latest/analysis/inputs/input-overview">Space Ranger Inputs Overview - Official 10x Genomics Support</a></p>
+<p>我们的示例数据来自于GEO，这里我们下载准备一下FASTQ文件。其实如果是你自己的数据，那么我们使用公司提供的跑完spaceranger的out结果就可以了，没必要自己跑。那么这里介绍这个，完全是因为应对一些特殊情况，比如你没有跑spaceranger流程，或者想看看别人的数据，没有提供全部的信息，只能从上游开始！</p>
+<pre><code>#这个样本有两个sra文件，我们都下载了
+prefetch SRR21487019
+prefetch --max-size 50G SRR21487020
+#prefetch默认最大下载20G，所以如果超过这个，需要设置下--max-size
+
+#转为fastq
+fastq-dump -O ./ --gzip --split-files SRR21487019.sra
+fastq-dump -O ./ --gzip --split-files SRR21487020.sra
+
+#我们选择的这个数据，发现一个样本FASTQ数据是分开为两个的
+#所以需要进行合并
+
+#合并FASTQ，并按照要求命名
+cat ./SRR21487019/SRR21487019_3.fastq.gz ./SRR21487020/SRR21487020_3.fastq.gz &gt; Old_S1_L001_I1_001.fastq.gz
+cat ./SRR21487019/SRR21487019_4.fastq.gz ./SRR21487020/SRR21487020_4.fastq.gz  &gt; Old_S1_L001_I2_001.fastq.gz
+cat ./SRR21487019/SRR21487019_1.fastq.gz ./SRR21487020/SRR21487020_1.fastq.gz &gt; Old_S1_L001_R1_001.fastq.gz
+cat ./SRR21487019/SRR21487019_2.fastq.gz ./SRR21487020/SRR21487020_2.fastq.gz &gt; Old_S1_L001_R2_001.fastq.gz
+
+</code></pre>
+<p>这样我们就得到了FASTQ数据，这是转录组的部分！</p>
+<p>三、run space ranger<br>
+跑上游使用Space Ranger，对于空间转录组，需要按照具体的情况去选择相应的代码。此外，还需要注意的是，不同的方法需要提供的数据也是不一样的。具体参照：<br>
+<a href="https://www.10xgenomics.com/support/software/space-ranger/latest/analysis/running-pipelines/space-ranger-count">Run spaceranger count - Official 10x Genomics Support</a><br>
+对于数据挖掘，需要看看原文章得描述，选择合适得方法。我们这里是冰冻切片！</p>
+<p>除了FASTQ之外，还需要提供得重要信息有：1、image图像，有低分辨率和高分辨率得图片，"TIFF, "QPTIFF or "JPEG等等。2、slide信息。3、area信息。</p>
+<pre><code>spaceranger count --id=Old \
+--transcriptome /home/tq_ziv/biosoft/refdata-gex-mm10-2020-A
+--fastqs=./FATQ/ \
+--sample=Old \
+--slide=V11Y10-383 \
+--area=C1\ 
+--localcores=8\ 
+--image=./Old_R02_S2_highResImage.tif \
+--create-bam=false
+
+</code></pre>
+<p>跑这个还是比较费时间得，256G服务器，大概跑12h！</p>
+<p>跑完之后，得到的结果在outs文件夹：我们后续分析需要的内容，只有两个，一个是转录组表达矩阵信息filter_feature_bc_matrix.h5（或者filter_feature_bc_matrix文件夹里面10X三个标准文件）, 一个是图像信息spatial文件！</p>
+<p><a href="https://imgse.com/i/pkP5991"><img src="https://s21.ax1x.com/2024/04/26/pkP5991.png" alt="pkP5991.png"></a></p>
+<p>上游分析就到此结束，请注意，我这里演示只是其中一种情况。软件安装和参考基因组准备没有什么差别。区别就在于image和spaceranger count上，不同的处理需要不同得run。不能一概而论！</p>
+</div>
+</body>
+
+</html>

@@ -1,0 +1,9 @@
+#signac单样本分析视频教程-参数讲解
+1、数据读取及添加基因组注释视频教程
+通过网盘分享的文件：signac单样本分析数据读取-添加基因组注释.mp4
+链接: https://pan.baidu.com/s/1Ns4NpIA8cs3hD5ymDncHJA 提取码: thy7
+
+
+2、QC及降维聚类
+通过网盘分享的文件：signac单样本分析质控及降维聚类讲解.mp4
+链接: https://pan.baidu.com/s/1oY31gxWi232hFH0QlHIAEg 提取码: y1d6

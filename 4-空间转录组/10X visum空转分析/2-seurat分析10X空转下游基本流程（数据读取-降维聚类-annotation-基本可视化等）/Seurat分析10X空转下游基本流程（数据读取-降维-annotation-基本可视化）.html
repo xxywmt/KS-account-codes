@@ -1,0 +1,358 @@
+﻿<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>10X空间转录组下游分析</title>
+  <link rel="stylesheet" href="https://stackedit.io/style.css" />
+</head>
+
+<body class="stackedit">
+  <div class="stackedit__html"><h1 id="x-visum空间转录组下游分析（数据读取、降维、spots-annotation、基本可视化）">10X Visum空间转录组下游分析（数据读取、降维、spots annotation、基本可视化）</h1>
+<p>10X Visum空间转录组下游分析和单细胞转录组（scRNA）基本是一样的，唯一的区别就是多了image信息。其他的没有区别，空转测的还是spots（在单细胞转录组中，这就是一个个cell）的基因表达。数据的基本处理流程类似于scRNA，使用Seurat软件，除了数据load有差别之外，其他的降维聚类，注释以及数据结构操作和scRNA没有区别，还是很好上手的！</p>
+<p>首先加载相应的包，需要注意的是，我们这次的演示是完全基于seurat V4的。</p>
+<pre><code>setwd("/home/tq_ziv/data_analysis/10X空间转录组/")
+library(Seurat)
+library(ggplot2)
+library(hdf5r)
+library(tidydr)
+#其实不要看他是空间转录组就好像有什么了不起，10X的还是采用seurat分析
+#如果你已经熟悉scRNA的分析，那么很多都是类似的，很好上手
+</code></pre>
+<h3 id="step1-load-data">Step1: load data</h3>
+<p>load data本来并不是什么需要说的，但是毕竟随着公共数据库的增加，很多时候需要利用别人的数据，那么这时候读取数据可能就不是那么顺畅了。就像scRNA教程开头一样，我们写了很多种情况的数据读取。空间转录组也是如此，如果自己跑了space ranger上游，得到了数据，那么就很好读取了，Load10X_Spatial即可。读取要求是将表达矩阵filtered_feature_bc_matrix.h5文件和spatial文件夹放在同一目录下。</p>
+<pre><code>#加载数据用的是Load10X_Spatial，?Load10X_Spatial可以查看它的帮助函数
+#这里加载的其实是标准的10X空转下级数据，Load10X_Spatial示例也是最标准的读取方式
+#但是需要注意，如果你的数据是10X spaceranger得到的，那么很自然
+#但是天不随人愿，很多时候需要利用其他数据，可能就需要各种形式处理了
+
+# Load10X_Spatial(
+#   data.dir, #h5文件也就是表达矩阵文件夹，image文件在其下级文件夹spatial
+#   filename = "filtered_feature_bc_matrix.h5",#feature barcode matrix文件名
+#   assay = "Spatial",
+#   slice = "slice1",
+#   filter.matrix = TRUE,只保留确定在组织上的spots
+#   to.upper = FALSE,
+#   image = NULL,
+#   ...
+# )
+
+
+###为了演示正常情况的读入，我们专门跑了一下上游
+
+
+# sp &lt;- Load10X_Spatial(data.dir = './sta_files/',
+#                       filename = "filtered_feature_bc_matrix.h5",
+#                       assay = "Spatial")
+</code></pre>
+<p>但是我们演示的这个数据(<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi">GSE212903</a>)，如果不跑上游，仅仅按照作者提供的数据，这种简单得读取显然是不行的，就需要变通一下。首先就是图片，highres的图片直接使用Read10X_Image有问题，需要稍作修改！</p>
+<pre><code>#现实中可能并非这样，所以我们需要采取一些措施
+#这里分享一个函数（https://github.com/ostunilab/PDAC_Nature_2023/blob/main/Visium/Nature2023_Mouse_PDAC_Visium_pre_processing.r）！
+#如果是tissue_lowres_image.png，直接用Read10X_Image函数load image是没有什么问题的，
+#如果是tissue_hires_image.png，就会报错，那么使用如下的修改函数,就是对原函数的很小的修改
+
+Read10X_Image &lt;- function(image.dir, image.name = "tissue_hires_image.png", filter.matrix = TRUE, ...) {
+  
+  library(png)
+  library(jsonlite)
+  
+  image &lt;- readPNG(source = file.path(image.dir, image.name))
+  scale.factors &lt;- fromJSON(txt = file.path(image.dir, 'scalefactors_json.json'))
+  tissue.positions.path &lt;- Sys.glob(paths = file.path(image.dir, 'tissue_positions*'))
+  tissue.positions &lt;- read.csv(
+    file = tissue.positions.path[1],
+    col.names = c('barcodes', 'tissue', 'row', 'col', 'imagerow', 'imagecol'),
+    header = ifelse(
+      test = basename(tissue.positions.path[1]) == "tissue_positions.csv",
+      yes = TRUE,
+      no = FALSE
+    ),
+    as.is = TRUE,
+    row.names = 1
+  )
+  if (filter.matrix) {
+    tissue.positions &lt;- tissue.positions[which(x = tissue.positions$tissue == 1), , drop = FALSE]
+  }
+  unnormalized.radius &lt;- scale.factors$fiducial_diameter_fullres * scale.factors$tissue_hires_scalef
+  spot.radius &lt;-  unnormalized.radius / max(dim(x = image))
+  return(new(
+    Class = 'VisiumV1',
+    image = image,
+    scale.factors = scalefactors(
+      spot = scale.factors$tissue_hires_scalef,
+      fiducial = scale.factors$fiducial_diameter_fullres,
+      hires = scale.factors$tissue_hires_scalef,
+      scale.factors$tissue_hires_scalef
+    ),
+    coordinates = tissue.positions,
+    spot.radius = spot.radius
+  ))
+}
+</code></pre>
+<p>这个数据作者提供的表达数据不是h5文件，而是经典的10X三个标准文件，所以我们需要先将其读取，再结合image信息！读取方式也是参照的作者load_sptial原函数（<a href="https://github.com/satijalab/seurat/blob/master/R/preprocessing.R">Load10X_Spatial原函数</a>）。</p>
+<pre><code>#万变不离其宗，Load10X_Spatial原函数 https://github.com/satijalab/seurat/blob/master/R/preprocessing.R
+
+###现实情况数据的读取，image文件和10X的3个标准文件（expression count）
+#分别load data
+#Early1
+Early1 &lt;- CreateSeuratObject(counts = Read10X("./raw/Early_R1/"), assay = "Spatial")#读取exp matrix，并创建seurat obj
+Early1_img &lt;- Read10X_Image(image.dir = file.path("./sptial/Early_R01_S1_spatial/"), filter.matrix = TRUE)#Load a 10X Genomics Visium Image
+Early1_img &lt;- Early1_img[Cells(x = Early1)]
+DefaultAssay(Early1 = Early1_img) &lt;- "Spatial"
+Early1[["slice1"]] &lt;- Early1_img
+
+#Early2
+Early2 &lt;- CreateSeuratObject(counts = Read10X("./raw/Early_R2/"), assay = "Spatial")#读取exp matrix，并创建seurat obj
+Early2_img &lt;- Read10X_Image(image.dir = file.path("./sptial/Early_R02_S1_spatial/"), filter.matrix = TRUE)#Load a 10X Genomics Visium Image
+Early2_img &lt;- Early2_img[Cells(x = Early2)]
+DefaultAssay(Early2 = Early2_img) &lt;- "Spatial"
+Early2[["slice1"]] &lt;- Early2_img
+
+#Mid1
+Mid1 &lt;- CreateSeuratObject(counts = Read10X("./raw/Mid_R1/"), assay = "Spatial")#读取exp matrix，并创建seurat obj
+Mid1_img &lt;- Read10X_Image(image.dir = file.path("./sptial/Mid_R01_S1_spatial/"), filter.matrix = TRUE)#Load a 10X Genomics Visium Image
+Mid1_img &lt;- Mid1_img[Cells(x = Mid1)]
+DefaultAssay(Mid1 = Mid1_img) &lt;- "Spatial"
+Mid1[["slice1"]] &lt;- Mid1_img
+
+#Mid2
+Mid2 &lt;- CreateSeuratObject(counts = Read10X("./raw/Mid_R2/"), assay = "Spatial")#读取exp matrix，并创建seurat obj
+Mid2_img &lt;- Read10X_Image(image.dir = file.path("./sptial/Mid_R02_S2_spatial/"), filter.matrix = TRUE)#Load a 10X Genomics Visium Image
+Mid2_img &lt;- Mid2_img[Cells(x = Mid2)]
+DefaultAssay(Mid2 = Mid2_img) &lt;- "Spatial"
+Mid2[["slice1"]] &lt;- Mid2_img
+
+#Old1
+Old1 &lt;- CreateSeuratObject(counts = Read10X("./raw/Old_R1/"), assay = "Spatial")#读取exp matrix，并创建seurat obj
+Old1_img &lt;- Read10X_Image(image.dir = file.path("./sptial/Old_R01_S1_spatial/"), filter.matrix = TRUE)#Load a 10X Genomics Visium Image
+Old1_img &lt;- Old1_img[Cells(x = Old1)]
+DefaultAssay(Old1 = Old1_img) &lt;- "Spatial"
+Old1[["slice1"]] &lt;- Old1_img
+
+#Old2
+Old2 &lt;- CreateSeuratObject(counts = Read10X("./raw/Old_R2/"), assay = "Spatial")#读取exp matrix，并创建seurat obj
+Old2_img &lt;- Read10X_Image(image.dir = file.path("./sptial/Old_R02_S2_spatial/"), filter.matrix = TRUE)#Load a 10X Genomics Visium Image
+Old2_img &lt;- Old2_img[Cells(x = Old2)]
+DefaultAssay(Old2 = Old2_img) &lt;- "Spatial"
+Old2[["slice1"]] &lt;- Old2_img
+</code></pre>
+<p>添加每个样本的信息，便于后面合并分析。</p>
+<pre><code>#添加每一个样本信息
+Early1$orig.ident &lt;- "Early1"
+Early1@project.name &lt;- "Early1"
+
+Early2$orig.ident &lt;- "Early2"
+Early2@project.name &lt;- "Early2"
+
+Mid1$orig.ident &lt;- "Mid1"
+Mid1@project.name &lt;- "Mid1"
+
+Mid2$orig.ident &lt;- "Mid2"
+Mid2@project.name &lt;- "Mid2"
+
+Old1$orig.ident &lt;- "Old1"
+Old1@project.name &lt;- "Old1"
+
+Old2$orig.ident &lt;- "Old2"
+Old2@project.name &lt;- "Old2"
+</code></pre>
+<h3 id="step2-qc">Step2: QC</h3>
+<p>QC无非就是对每个spot的features、counts、或者线粒体基因的比例的质控。因为spots并不是像单个细胞，我对比了很多的文章，他们质控并不是一致的,可能需要具体对待，有的文章甚至没有进行质控!</p>
+<pre><code># 一般进行质控，subset即可，这些其实都很熟悉，就是做scRNA的操作
+# Spatial.filt &lt;- subset(Spatial, subset =  nFeature_Spatial  &gt; 100)
+# Spatial.filt &lt;- subset(Spatial, subset =  nCount_Spatial   &gt; 5)
+# Spatial.filt[["percent.mt"]] &lt;- PercentageFeatureSet(Spatial.filt, pattern = "^MT-")
+
+
+#merge到一起, 过滤下spots，当然也可以单个单个过滤
+Spatial_list &lt;- list(Early1,Early2,Mid1,Mid2,Old1,Old2)
+names(Spatial_list) &lt;- c("Early1","Early2","Mid1","Mid2","Old1","Old2")
+Spatial_merge &lt;-  Reduce(function(x,y) merge(x,y) , Spatial_list) 
+Spatial_merge &lt;- Spatial_merge[,Spatial_merge$nCount_Spatial &gt;=5]
+</code></pre>
+<h3 id="step3-integration整合">Step3: Integration整合</h3>
+<p>我们这里Integration整合是为了后续方便操作和比较，并不是所有的数据都需要整合。注意：1-可以单个样本一个个进行分析，整合并不是必须的。2-标准化可以是seurat自带的normalization，也可以SCTransform，很多文章偏向于使用SCTransform。3-因为整合，最后再image槽内，会出现多个slice，只需要保留6个样本对应的slice即可，按照自己的数据实际情况操作！</p>
+<pre><code>#这里使用SCTransform标准化，使用seurat中的FindIntegrationAnchors进行整合
+DefaultAssay(Spatial_merge) &lt;- 'Spatial'
+object_splitlist &lt;- SplitObject(Spatial_merge, split.by = "orig.ident")
+
+for (i in names(object_splitlist)) {
+  object_splitlist[[i]] &lt;- SCTransform(object_splitlist[[i]], verbose = T, assay = 'Spatial')
+}
+
+#这就和做scRNA的没啥区别了，nfeatures可以自行选择调整
+Integration.features &lt;- SelectIntegrationFeatures(object.list = object_splitlist, nfeatures = 2000)
+object_splitlist &lt;- PrepSCTIntegration(object.list = object_splitlist, anchor.features = Integration.features, verbose = T)
+
+
+#integration，因为是cca整合，速度可能会稍微慢一点，耐心等待
+integration.anchors &lt;- FindIntegrationAnchors(object.list = object_splitlist, normalization.method = "SCT",
+                                              anchor.features = Integration.features, verbose = T)
+Spatial_integrated &lt;- IntegrateData(anchorset =integration.anchors, normalization.method = "SCT")
+
+#因为整合，导致image槽出现多个，只保留对应样本的6个即可
+Spatial_integrated@images[-which(names(Spatial_integrated@images) %in% c('slice1', 'slice1.1.1', 'slice1.2.2', 'slice1.3.3', 'slice1.4.4', 'slice1.5.5', 'slice1.6.6'))] &lt;- NULL
+</code></pre>
+<h3 id="step4-dimensionality-reduction-and-clustering">Step4: dimensionality reduction and clustering</h3>
+<p>降维聚类可以说和scRNA毫无区别。resolution也可以选择多个，PC可是需要试探选择合适的。</p>
+<pre><code>#接下来就是降维聚类
+# DefaultAssay(Spatial_integrated)
+Spatial_integrated &lt;- RunPCA(object = Spatial_integrated, verbose = T)
+Spatial_integrated &lt;- FindNeighbors(Spatial_integrated, dims = 1:30)
+Spatial_integrated &lt;- FindClusters(Spatial_integrated, resolution = 0.8)#resolution可设置多个，自行选择
+Spatial_integrated &lt;- RunUMAP(Spatial_integrated, dims = 1:30, verbose = T)
+# save(Spatial_integrated, file = "Spatial_integrated.RData")
+
+
+#修改下image slice的名字,便于后续的操作
+names(Spatial_integrated@images) &lt;- c("Early1","Early2","Mid1","Mid2","Old1","Old2")
+
+</code></pre>
+<p>完成后，就可以进行基本可视化了。首先看看spots降维效果。使用DimPlot。</p>
+<pre><code>#基本可视化
+cols= c("#EDB931","#eb6841","#cc2a36","#00a0b0","#7A989A", "#849271", "#CF9546", "#C67052", "#C1AE8D",
+        "#3F6F76", "#C65840", "#62496F", "#69B7CE","#91323A", "#3A4960", "#6D7345", "#D7C969",
+        "#C1395E", "#AEC17B", "#E07B42", "#89A7C2", "#F0CA50","#a53e1f", "#457277", "#8f657d", "#8dcee2",
+        "#E69253", "#EDB931", "#E4502E", "#4378A0", "#272A2A","#3F6148", "#A4804C", "#4B5F80", "#DBD3A4")
+
+#转录组UMAP降维结果
+#Figure1-2
+DimPlot(Spatial_integrated, label = F, cols = cols,pt.size = 0.1)+
+  theme_dr()+theme(panel.grid.major = element_blank(),
+                   panel.grid.minor = element_blank())
+</code></pre>
+<p><a href="https://imgse.com/i/pkP4f0g"><img src="https://s21.ax1x.com/2024/04/26/pkP4f0g.png" alt="pkP4f0g.png"></a></p>
+<pre><code>DimPlot(Spatial_integrated, 
+        label = F, cols = cols,
+        pt.size = 0.1, split.by = "orig.ident", ncol = 3)+
+  theme_dr()+theme(panel.grid.major = element_blank(),
+                   panel.grid.minor = element_blank())
+</code></pre>
+<p><a href="https://imgse.com/i/pkPhhJ1"><img src="https://s21.ax1x.com/2024/04/26/pkPhhJ1.png" alt="pkPhhJ1.png"></a></p>
+<p>展示spots空间位置！</p>
+<pre><code>#展示空间位置
+#Figure3
+# SpatialDimPlot(Spatial_integrated, pt.size.factor = 0,ncol = 3) #只展示组织图片
+#展示空间图片与cluster spots
+SpatialDimPlot(Spatial_integrated, stroke=0.1,ncol=3)&amp; 
+  scale_fill_manual(values = cols) &amp;
+  theme_bw()&amp;
+  theme(axis.text = element_blank(),
+        axis.ticks = element_blank(),
+        axis.title = element_blank())
+
+#因为我们是合并数据，如果要展示单个image得图形，只需要选择images参数是对应得slice即可
+# SpatialDimPlot(Spatial_integrated, images = 'Early1', 
+#                pt.size.factor=1.2, stroke=.1)
+</code></pre>
+<p><a href="https://imgse.com/i/pkP4Qw4"><img src="https://s21.ax1x.com/2024/04/26/pkP4Qw4.png" alt="pkP4Qw4.png"></a><br>
+在空间位置上展示基因的表达！</p>
+<pre><code>#展示基因expression
+#figure4
+DefaultAssay(Spatial_integrated) &lt;- 'SCT'
+pdf('./Figures/figure4.pdf', height = 8, width = 12)
+SpatialFeaturePlot(Spatial_integrated, 'Ttr', ncol = 3)&amp;
+  theme_bw()&amp;
+  theme(axis.text = element_blank(),
+        axis.ticks = element_blank(),
+        axis.title = element_blank())
+dev.off()
+</code></pre>
+<p><a href="https://imgse.com/i/pkP4tl6"><img src="https://s21.ax1x.com/2024/04/26/pkP4tl6.png" alt="pkP4tl6.png"></a></p>
+<h3 id="step5-annotation">Step5: Annotation</h3>
+<p>annotation有两种办法，假设你只测序了空转，就类似于我们这篇示例的文章一样，那么注释spots就和scRNA一样，分析每个cluster marker基因注释celltype。如果游相对应的注释好的scRNA数据，那么可以进行整合，这个我们在后续再说，这里演示不涉及！</p>
+<p>marker genes：</p>
+<pre><code>#marker genes 和scRNA一样得操作
+Spatial_integrated = PrepSCTFindMarkers(Spatial_integrated)
+Markers &lt;- FindAllMarkers(object = Spatial_integrated, only.pos = TRUE, min.pct = 0.1, 
+                           thresh.use = 0.1, verbose = T, assay = 'SCT')
+</code></pre>
+<p>做注释，同时我们可以按照celltype对组织空间区域进行注释。这个要求结合自己实际的组织。比如这里是大脑，有很多的分区。</p>
+<pre><code>#如果你没有reference数据，annotation和scRNA一样，要根据marker基因确定每个cluster的celltype类型
+#那么在空间转录组这里，我们可以结合组织每个区域的cluster、spots聚类clusters的marker基因确定celltype
+current.cluster.ids &lt;- c(0, 1, 2, 3,
+                         4, 5, 6, 7,
+                         8, 9, 10, 11,
+                         12, 13, 14, 15,
+                         16, 17, 18, 19,
+                         20, 21, 22, 23,
+                         24, 25, 26)
+
+new.cluster.ids_clusterLevel &lt;- c("White matter", "Th1", "Th2", "GPi",
+                                  "Striatum", "V", "Hy", "Amy",
+                                  "II", "III", "IV", "Mol",
+                                  "Cort.sub", "I", "DG", "Rsp1&amp;2",
+                                  "I", "Bla", "Rtn", "VI",
+                                  "Ent", "Cort.sub", "Vent", "Ep",
+                                  "Chor.plx", "Th3", "CA3")
+
+new.cluster.ids_regionLevel &lt;- c("White matter", "Thalamus", "Thalamus", "GPi",
+                                 "Striatum", "Cortex", "Hypoth", "Amyg",
+                                 "Cortex", "Cortex", "Cortex", "Hipp.",
+                                 "Cort.sub", "Cortex", "Hipp.", "Cortex",
+                                 "Cortex", "Bla", "Rtn", "Cortex",
+                                 "Cortex", "Cort.sub", "Vent", "Cortex",
+                                 "Chor.plx", "Thalamus", "Hipp.")
+
+#添加注释，很多种方式都可以，和scRNA一样，就是增加meta的一列
+library(plyr)
+Spatial_integrated@meta.data$clusterLevel &lt;- mapvalues(x = Spatial_integrated@meta.data$seurat_clusters, from = current.cluster.ids, to = new.cluster.ids_clusterLevel)
+Spatial_integrated@meta.data$regionLevel &lt;- mapvalues(x = Spatial_integrated@meta.data$seurat_clusters, from = current.cluster.ids, to = new.cluster.ids_regionLevel)
+</code></pre>
+<p>做一些可视化：UMAP可视化celltype：</p>
+<pre><code>#可视化celltype
+Idents(Spatial_integrated) &lt;- 'clusterLevel'
+#figuer5
+DimPlot(Spatial_integrated,label = T, repel = T, cols = cols)+NoLegend()
+</code></pre>
+<p><a href="https://imgse.com/i/pki78j1"><img src="https://s21.ax1x.com/2024/04/28/pki78j1.png" alt="pki78j1.png"></a></p>
+<p>可视化region：记得切换Idents</p>
+<pre><code>#figure6,可视化region
+Idents(Spatial_integrated) &lt;- 'regionLevel'
+SpatialDimPlot(Spatial_integrated, images = 'Early2',
+               stroke=0.1, label = T, label.size = 4,
+               label.box=F, label.color = 'black',repel = T)&amp;
+  scale_fill_manual(values = cols) &amp;
+  theme_bw()&amp;
+  theme(axis.text = element_blank(),
+        axis.ticks = element_blank(),
+        axis.title = element_blank(),
+        legend.position = "none")&amp;
+  ggtitle("#Replicate2 Early")
+</code></pre>
+<p><a href="https://imgse.com/i/pki7UAO"><img src="https://s21.ax1x.com/2024/04/28/pki7UAO.png" alt="pki7UAO.png"></a><br>
+空间上可视化celltype：</p>
+<pre><code>#figure7,在image中可视化celltype
+Idents(Spatial_integrated) &lt;- 'clusterLevel'
+SpatialDimPlot(Spatial_integrated, images = 'Early2',
+               stroke=0.1, label = T, label.size = 4,
+               label.box=F, label.color = 'black',repel = T)&amp;
+  scale_fill_manual(values = cols) &amp;
+  theme_bw()&amp;
+  theme(axis.text = element_blank(),
+        axis.ticks = element_blank(),
+        axis.title = element_blank(),
+        legend.position = "none")&amp;
+  ggtitle("#Replicate2 Early")
+</code></pre>
+<p><a href="https://imgse.com/i/pki7B3d"><img src="https://s21.ax1x.com/2024/04/28/pki7B3d.png" alt="pki7B3d.png"></a><br>
+有些时候，展示太多的celltype很乱，我们可能像单独或者标注展示一种celltype，可以将其highlight：比如这里我们强调下’II’</p>
+<pre><code>#figure8,强调某一个区域或者某一种celltype
+SpatialDimPlot(Spatial_integrated, 
+               ncol = 3,
+               cells.highlight = CellsByIdentities(object = Spatial_integrated, idents = c('II')))
+</code></pre>
+<p><a href="https://imgse.com/i/pki72E8"><img src="https://s21.ax1x.com/2024/04/28/pki72E8.png" alt="pki72E8.png"></a></p>
+<p>最后，保存下文件，至此，下游的基本分析就完成了！</p>
+<pre><code>#最后，如果需要过滤掉某些spots，即不是组织内的spots cluster或者质量不好的cluster
+#使用subset即可
+
+# Spatial_integrated &lt;- subset(Spatial_integrated, clusterLevel != 'xxxx')
+
+save(Spatial_integrated, file = 'Spatial_integrated.RData')
+</code></pre>
+</div>
+</body>
+
+</html>

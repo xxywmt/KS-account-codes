@@ -1,0 +1,19 @@
+1
+通过网盘分享的文件：1-Compass安装.mp4
+链接: https://pan.baidu.com/s/1HA42GM8Ns5GSwd2V6baclQ?pwd=nv29 提取码: nv29
+
+2
+通过网盘分享的文件：02-compass软件安装数据准备及上游分析.mp4
+链接: https://pan.baidu.com/s/15UcuHpmsFIcpONF5TX5OTg?pwd=imx9 提取码: imx9
+
+3
+通过网盘分享的文件：03-jupyter-compass下游分析及可视化.mp4
+链接: https://pan.baidu.com/s/1Ib1C1zg5KIExZVleSIndgQ?pwd=dede 提取码: dede
+
+4
+通过网盘分享的文件：04-R语言版compass下游分析及可视化.mp4.mp4
+链接: https://pan.baidu.com/s/1VjpjWvAFJLc3vQpaMYBK9w?pwd=57rc 提取码: 57rc
+
+5
+通过网盘分享的文件：05-compass-micropooling分析示例.mp4
+链接: https://pan.baidu.com/s/1pJhKkbdh0BjEBCDL7oo9DA?pwd=k5ph 提取码: k5ph

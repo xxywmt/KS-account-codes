@@ -1,0 +1,5 @@
+包含3个样本的scATAC fragments.tsv文件
+一个scRNA已注释好celltype的seurat对象
+
+链接：https://pan.baidu.com/s/1DnQSUgG_s0KwFNSzbXNXuA 
+提取码：2ih8

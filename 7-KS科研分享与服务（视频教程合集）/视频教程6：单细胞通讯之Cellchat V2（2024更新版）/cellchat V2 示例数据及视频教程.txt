@@ -1,0 +1,14 @@
+1、cellchat v2视频教程：
+通过网盘分享的文件：cellchatV2视频1.mp4等2个文件
+链接: https://pan.baidu.com/s/13A1cJZT_4MIn1-Be7aaQbA 提取码: tuax
+
+
+2、中间数据，我所构建的不同组cellchat分析结果
+
+通过网盘分享的文件：MDA.cellchat.rds等2个文件
+链接: https://pan.baidu.com/s/13yyiMDSJ8u-3e2wO7tnaHg 提取码: xhxk
+
+
+3、单细胞seurat obj示例数据
+通过网盘分享的文件：sceV5.RData
+链接: https://pan.baidu.com/s/1WLdYOk5oJJIZV1F8qeTAcQ 提取码: j416
